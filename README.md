@@ -1,59 +1,126 @@
 # Harness Project Plan
 
-**Plan with purpose. Execute with evidence. Continue with context.**
+**English** · [简体中文](README.zh-CN.md) · [Apache-2.0](LICENSE)
 
-A lightweight skill for AI agents that tracks project plans, original requests and verification results in local SQLite. Six Markdown documents help the next session pick up where the last one stopped.
+**When a requirement changes, which “done” tasks still count?**
 
-由 [ZhongHaikun / 钟海琨 (@QuanXiang-Coder)](https://github.com/QuanXiang-Coder) 创建 · [项目主页](https://github.com/QuanXiang-Coder/Harness-Project-Plan) · [Apache-2.0](LICENSE)
+Harness Project Plan (HPP) is a lightweight skill for AI coding agents. It connects your original requests to an approved plan, the work performed, and the checks that passed. A new agent can open the project and see exactly where to resume.
 
-## 从一次中断继续工作
+[Try the demo](#try-the-demo) · [Install](#install) · [Prompts](#prompts) · [JSON interface](#json-interface)
 
-假设上一轮 AI 已经写完代码，还没跑验收。新会话读到项目的工作清单后，可以回查用户原话，确认提交时的文件有没有变化，再从未完成的校验继续。用户改动需求时，按关联关系找出需要复验的任务，保留原来的证据。
+## Why we built it
 
-- **首次使用**　下载仓库 ZIP，将压缩包与[安装提示词](docs/install.md)一起交给支持文件和命令操作的 AI。手工安装时将包含 SKILL.md 的文件夹命名为 `harness-project-plan`，放入工具支持的技能目录。
-- **日常使用**　从[标准提示词表](docs/prompts.md)复制一句。新项目选 01，接手续做选 05，只读审查选 12。
-- **先试再用**　解压后在本目录运行 `python -X utf8 scripts/demo.py`。演练使用临时目录，覆盖失败修正、跨进程恢复和需求变更。
+An agent edits a file and reports success. The session ends before anyone tests it. Tomorrow, a different agent finds the file and a checked box. **Was the result verified? Against which version of the requirement?**
 
-## 项目与数据
+On longer projects, the answer often sits across several conversations, commits, and test runs. HPP keeps the request, the decision, and the result connected in the project directory. You can follow those links without pasting an entire chat into the next session.
 
-把这个目录作为独立 Skill 安装。包内只有工具、模板和说明。项目状态只留在业务根下的 harness-project-plan。首次写入前无数据库。阅读和规划无需 Python。调用管理脚本时优先复用现有 Python 3 和标准库（含 sqlite3），业务项目沿用自身环境。
+## My harness already has a planner. What does HPP add?
 
-## 按角色进入
+Keep using your harness to reason, edit, and run tools. Built-in features vary. Some tools already offer [plan mode](https://developers.openai.com/codex/app/features/) or [cross-session memory](https://code.claude.com/docs/en/memory). HPP gives any compatible agent the same project records and rules for deciding when work is complete.
 
-| 我要做什么 | 先读 |
-|---|---|
-| AI 首次接手、制定计划、继续工作或纠偏 | [项目工作手册](docs/guide.md) |
-| 给 LLM 或 Harness 写工具调用 | [hpp/1 接口契约与 Python 示例](docs/protocol.md) |
-| 跟着做一遍，理解失败和恢复 | [从原话到交接的完整示范](docs/example.md) |
-| 核对模板字段、需求追溯和旧项目 | [V2 操作说明](docs/v2.md) |
+| Question | What HPP keeps alongside your harness |
+| --- | --- |
+| What did we agree to? | Captured user wording, a requirement ID, the approved plan version, and its approval source |
+| What does “done” mean? | In V2, submitting a file and passing its check are separate events. A stage also has its own acceptance check. |
+| What changed? | A recorded correction points to affected tasks and downstream checks. Their previous results remain available for review. |
+| Where do I resume? | The next available task, its dependencies, watched files, acceptance criteria, and last failure |
+| Can another agent take over? | Six Markdown entry points and a local JSON interface that travel with the project |
 
-## 给下一位 AI 的启动指令
+For a small edit you can verify in one sitting, your built-in checklist may be enough. HPP is useful when work spans sessions, requirements evolve, or someone else needs to verify the result.
 
-> 使用 $harness-project-plan，业务根是〈绝对路径〉。再次阅读我的所有输入和想法，再开始动手。先确认本轮是只读审查、规划还是已授权实施。读取项目 README 和 HARNESS，按 docs/guide.md 恢复批准版本和真实进度。缺少记录就说明缺口。通过 flow.py --json describe 查用法。每项实际实现后提交并校验，失败修正后复验，发现用户纠正先核对影响。收尾记录原话、简答、实际工作和证据，留下下一动作。
+## Architecture
 
-不支持 Skill 发现的工具，可在项目工作说明中引用 harness-project-plan/HARNESS.md。执行器须能读文件和调用 Python，聊天模型只有文本时只做分析或交接，不虚报已执行。
+```mermaid
+flowchart TD
+    U["User · goals, business rules, corrections"]
+    A["Harness + LLM · clarify, plan, edit, review"]
+    U --> A
+    subgraph HPP["Harness Project Plan · local Python CLI"]
+        P["Plan · capture requests, link tasks, approve a version"]
+        V["Track work · submit files, check results, review changes"]
+        N["Resume · next task, evidence, blockers"]
+    end
+    A -->|Record intent| P
+    P -->|Tasks and checks| V
+    A -->|Create or update| F["Project files and tests"]
+    F -->|File fingerprints and check results| V
+    P --> DB[("Project SQLite · inputs, versions, events, evidence")]
+    V --> DB
+    DB --> N
+    DB --> M["Markdown · plan, work list, recent log"]
+    M --> B["Current or next agent"]
+    N -->|JSON task card| B
+    B -->|Continue or revise| A
+```
 
-## 先练习，再接入
+The agent interprets requests and does the work. HPP tracks declared relationships and checks the listed files. SQLite keeps the history locally. Markdown gives people and agents a short way in. The host must invoke the tools explicitly. HPP does not intercept conversations or start new model sessions.
 
-在安装目录运行以下命令。demo.py 在临时目录自测，不改变当前项目。
+## Try the demo
 
-~~~powershell
-python -X utf8 scripts/flow.py --json describe
+Run this from the extracted repository with Python 3 and its standard library, including SQLite.
+
+```sh
 python -X utf8 scripts/demo.py
-~~~
+```
 
-在业务根第一次接入时运行以下命令。已有项目先检查原有计划和程序版本，init 不覆盖旧脚本。
+The demo uses a temporary directory and starts a new process for each operation. Follow one requirement through four turns.
 
-~~~powershell
-python -X utf8 "$HOME/.agents/skills/harness-project-plan/scripts/flow.py" --json init
+| Event | What the next agent sees |
+| --- | --- |
+| The user requests project ID `P01`. The agent writes `P00`. | Task `T1` was submitted. Verification failed. |
+| A new process fixes the file and passes the test. | `finish` returns `3`. Stage check `G1` still needs to read the file independently. |
+| The independent check passes. | `REVIEW_GOAL` prompts the agent to compare the result with the original request. |
+| The user changes the ID to `P02`. The agent updates requirement `R1`. | `impact R1` identifies `T1` and `G1`. Both need another check. The approved version still says `P01`. |
+
+The demo ends with **PASS** because it caught the change. Delivery of `P02` is still pending. Independent tasks can continue while the affected work awaits a revised plan.
+
+## Install
+
+Choose **one** route. No database server or background service is required.
+
+**Reusable skill.** Download the [repository ZIP](https://github.com/QuanXiang-Coder/Harness-Project-Plan/archive/HEAD.zip). Put the folder that directly contains `SKILL.md` in your harness's supported skills directory and name it `harness-project-plan`. Reload skills if required. If your agent accepts attachments, send it the ZIP and this request instead.
+
+> Install this ZIP as a user-level skill. Preserve existing skills and project data. Verify the installed entry point with `scripts/flow.py --json describe`. Tell me the path and whether the skill is discoverable. Leave my business project untouched.
+
+**One project.** From your business project root, replace the first path with the extracted skill's path. For an existing installation, check the local version first. `init` fills gaps and preserves existing files.
+
+```sh
+python -X utf8 "/path/to/harness-project-plan/scripts/flow.py" --json init
 python -X utf8 harness-project-plan/scripts/flow.py --json doctor
 python -X utf8 harness-project-plan/scripts/flow.py --json audit
-~~~
+```
 
-新项目预期 doctor 缺项为空，audit 报 NO_BASELINE。首次批准前不会有任务可推进。原始数据只在本地保存，不把 state、生成快照、实际日志或凭据装进分发包。升级旧项目先停写并备份完整管理目录，在副本验证，保留手工编辑和原有 ID。
+A fresh project reports `NO_BASELINE` until a plan is approved. The database is created on the first saved input, journal entry, or plan approval.
 
-## 署名与许可 · Attribution and license
+## Prompts
 
-Copyright © 2026 [ZhongHaikun / 钟海琨 (@QuanXiang-Coder)](https://github.com/QuanXiang-Coder). Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) and [AUTHORS.md](AUTHORS.md).
+| Situation | Paste into your agent |
+| --- | --- |
+| Create a plan | Use $harness-project-plan. Read my requests and inspect existing work. Ask one important unresolved question at a time. Draft stages, tasks, dependencies, and acceptance checks. Stop before implementation. |
+| Resume work | Use $harness-project-plan to resume the approved plan. Compare the handoff with the actual files. Verify submitted work first, then continue the next independent task. |
+| Review only | Use $harness-project-plan to compare my original requests with delivered work. List missed requirements, stale evidence, and unverified outcomes. Leave files and task state unchanged. |
 
-如果这个项目对你有帮助，欢迎在介绍、文章或衍生项目中引用 [Harness Project Plan](https://github.com/QuanXiang-Coder/Harness-Project-Plan) 和原作者 [ZhongHaikun / 钟海琨 (@QuanXiang-Coder)](https://github.com/QuanXiang-Coder)。
+If your tool cannot discover skills, point it to `harness-project-plan/HARNESS.md` in the business project.
+
+## Project data
+
+- **README, HARNESS, MEMO** explain where to start, how to verify work, and which decisions still apply.
+- **PLAN, WORK_LIST, LOG** summarize the approved plan, task status, and 15 recent journal entries.
+- **state/flow.db** holds captured user messages, short reply summaries, actions, and verification history. Redact sensitive content before recording it. Keep private records out of public releases.
+
+## JSON interface
+
+```sh
+python -X utf8 scripts/flow.py --json describe
+python -X utf8 scripts/flow.py --json describe submit
+```
+
+Run these in the skill directory to discover arguments and side effects. The `hpp/1` response includes the operation, exit code, data, warning, and error. Review commands before approving a plan. `check` executes the approved command. `confirm` records an independent human review.
+
+Detailed guides are in Simplified Chinese. [Workflow](docs/guide.md) · [Protocol](docs/protocol.md) · [Example](docs/example.md) · [Plan template](templates/PROJECT_V2.md) · [Prompt library](docs/prompts.md)
+
+---
+
+Created by [ZhongHaikun / 钟海琨 (@QuanXiang-Coder)](https://github.com/QuanXiang-Coder) · [Project](https://github.com/QuanXiang-Coder/Harness-Project-Plan) · [Authors](AUTHORS.md) · [Notice](NOTICE)
+
+Copyright © 2026 ZhongHaikun. Licensed under the [Apache License 2.0](LICENSE).
