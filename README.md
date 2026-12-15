@@ -1,5 +1,7 @@
 # Harness Project Plan
 
+v1.1.0 · [Documentation](docs/README.md) · [SQLite architecture](docs/database.md) · [Schema](database/schema.sql) · [Empty SQLite database](database/empty.db)
+
 **English** · [简体中文](README.zh-CN.md) · [Apache-2.0](LICENSE)
 
 **When a requirement changes, which “done” tasks still count?**

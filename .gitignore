@@ -13,6 +13,7 @@ current/
 drafts/
 decisions/
 *.db
+!/database/empty.db
 *.db-*
 *.sqlite*
 *.log

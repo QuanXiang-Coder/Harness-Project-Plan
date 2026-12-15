@@ -70,6 +70,13 @@ def validate(plan):
                 del pending[k]
 
 
+def ensure_schema(db):
+    """Create all three tables together on first use without changing existing rows."""
+    db.execute("CREATE TABLE IF NOT EXISTS log(version, id, state, action, evidence, stamp)")
+    intake.ensure(db)
+    journal.ensure(db)
+
+
 def append(db, version, key, state, action, evidence=None):
     db.execute("INSERT INTO log VALUES(?,?,?,?,?,?)", (
         version, key, state, action, json.dumps(evidence, ensure_ascii=False),
@@ -206,10 +213,8 @@ def main():
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("BEGIN IMMEDIATE")
-        db.execute("CREATE TABLE IF NOT EXISTS log(version, id, state, action, evidence, stamp)")
+        ensure_schema(db)
         if op == "record":
-            intake.ensure(db)
-            journal.ensure(db)
             journal.record(db, args)
             db.commit()
             db.execute("BEGIN IMMEDIATE")
@@ -221,7 +226,6 @@ def main():
             require(all(r["version"] != plan["version"] for r in versions), "reuse of plan version")
             append(db, plan["version"], "@plan", "approved", args.source, plan)
             versions.append({"evidence": json.dumps(plan)})
-        intake.ensure(db)
         baseline = json.loads(versions[-1]["evidence"]) if versions else {}
         if op == "lookup":
             print(cm.compact(intake.lookup(db, rows, baseline, key)))

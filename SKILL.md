@@ -1,5 +1,10 @@
 ---
 name: harness-project-plan
+version: "1.1.0"
+display_name: "项目计划与推进 · SQLite"
+display_name_en: "Harness Project Plan"
+description_zh: "用 SQLite 保存用户需求、阶段计划、任务依赖和验收记录。支持动态调整待办、跨会话续做、项目审查与复盘，逐项核对实现和校验结果。"
+description_en: "Use SQLite to track requirements, milestones, task dependencies, and acceptance evidence. Update tasks as requirements change, resume across sessions, and review what was implemented and verified."
 description: 用 SQLite 制定并持续推进项目计划。适用于用户要求规划大计划与小计划、整理需求和关联项、动态更新 TODO、从中断恢复、审查成果与遗漏、重订计划或跨 Harness 交接。每项工作须有实现与校验。用户指定本技能或项目使用 flow.db 时采用。
 license: Apache-2.0
 metadata:
@@ -16,6 +21,8 @@ metadata:
 每次接手、收到补充、准备改计划或结束阶段时，按时间重新读当前可见的全部项目输入、原始需求记录、历史决策与例外。明确最新纠正取代了哪一条，未被推翻的条件继续有效。区分用户原话、AI 建议、批准决定和实测事实。缺失记录标明缺口，不声称读过不可见对话。只要求讨论或审查时保持只读。
 
 用户决定预期结果、业务细则和边界。AI 调查事实、复用现有成果、自主拆解、补充必要 TODO、修复并复验。用户已明确的指令可直接作对应决定的来源。改变目标、范围、判据或存在实质冲突时给出影响和建议，只询问尚未决定的部分，继续其他已授权工作。
+
+数据库结构与查验见 [数据库指南](docs/database.md)。database/empty.db 仅供查看结构，禁止作为业务库写入。
 
 ## 按角色进入
 

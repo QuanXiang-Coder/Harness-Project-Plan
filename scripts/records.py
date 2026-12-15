@@ -54,6 +54,7 @@ def localize():
                              ("MEMO.md", "templates/MEMO.md"),
                              ("templates/PROJECT_V2.md", "assets/templates/PROJECT_V2.md"),
                              ("docs/guide.md", "references/guide.md"),
+                             ("docs/database.md", "references/database.md"),
                              ("docs/protocol.md", "references/protocol.md"),
                              ("docs/example.md", "references/example.md"),
                              ("docs/v2.md", "references/v2.md"),

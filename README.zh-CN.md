@@ -1,5 +1,7 @@
 # Harness Project Plan
 
+v1.1.0 · [文档目录](docs/README.md) · [数据库架构与字段字典](docs/database.md) · [建表 SQL](database/schema.sql) · [空白 SQLite 库](database/empty.db)
+
 [English](README.md) · **简体中文** · [Apache-2.0](LICENSE)
 
 **需求改了，昨天打过的勾，今天还有哪些算数？**
